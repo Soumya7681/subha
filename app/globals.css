@@ -1,26 +1,521 @@
 @import "tailwindcss";
 
+/* Original ninja anime: ink outlines, parchment scrolls, a village at sunset. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --ink: #17132e;
+  --paper: #fbefd3;
+  --orange: #ff7a1a;
+  --red: #b3262e;
+  --gold: #ffd23f;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--ink);
+  color: var(--ink);
+  font-family: var(--font-body), sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* The whole story fits one screen: nothing scrolls. */
+.screen {
+  position: relative;
+  isolation: isolate;
+  height: 100dvh;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  gap: clamp(0.35rem, 1.2dvh, 0.75rem);
+  padding: 0.75rem max(1rem, (100% - 34rem) / 2) clamp(0.5rem, 2dvh, 1rem);
+  touch-action: manipulation;
+  user-select: none;
+}
+
+/* Sky, sun and village */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  background: linear-gradient(#5b2a86, #e8506e 45%, #ffb347 80%);
+}
+
+.backdrop svg {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 55%;
+}
+
+.far { fill: #7a3b7d; opacity: 0.7; }
+.mid { fill: #4a2258; }
+.near { fill: var(--ink); }
+
+.sun {
+  position: absolute;
+  left: 50%;
+  top: 18%;
+  width: min(65vw, 20rem);
+  aspect-ratio: 1;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 80px 30px #ffd23f88;
+}
+
+.night .backdrop {
+  background: linear-gradient(#0d0a26, #2a2066 55%, #6a3d8f);
+}
+
+.night .sun {
+  background: #f4f1ff;
+  box-shadow: 0 0 60px 20px #b9b0ff55;
+}
+
+.sunrise .backdrop {
+  background: linear-gradient(#ff6a3d, #ffb347 45%, #ffe9a8 80%);
+}
+
+.rays {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  width: 250vmax;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(#fff5 0 6deg, transparent 6deg 18deg);
+  animation: spin 40s linear infinite;
+}
+
+.sunrise .rays {
+  display: block;
+}
+
+/* Progress: one bar per screen */
+.progress {
+  display: flex;
+  gap: 4px;
+}
+
+.progress > span {
+  flex: 1;
+  display: flex;
+  height: 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.progress > span > span {
+  flex: 1;
+}
+
+.progress i {
+  display: block;
+  height: 100%;
+  background: var(--orange);
+}
+
+.progress .timer {
+  animation: fill linear forwards;
+}
+
+h1 {
+  font-family: var(--font-title), sans-serif;
+  font-size: clamp(1.9rem, min(11vw, 6.5dvh), 4rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+  text-align: center;
+  color: var(--gold);
+  -webkit-text-stroke: 8px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 5px 0 var(--ink);
+  animation: slam 0.5s 0.2s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+/* Characters take whatever height is left */
+.stage {
+  position: relative;
+  min-height: 0;
+}
+
+.figure {
+  position: absolute;
+  inset: 0;
+  animation: enter 0.6s 0.15s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+
+.figure img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 10px #fff8);
+  animation: breathe 3s ease-in-out infinite;
+  transform-origin: bottom;
+}
+
+/* puff that hides a change of pose */
+.figure i {
+  position: absolute;
+  inset: 15% -10%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, white 45%, #fff0);
+  pointer-events: none;
+  animation: poof 0.6s ease-out forwards;
+}
+
+.aura img {
+  animation: glow 0.9s ease-in-out infinite alternate;
+}
+
+.dash .figure {
+  animation: dash 0.5s 0.15s cubic-bezier(0.1, 1.2, 0.3, 1) backwards;
+}
+
+.dash::before {
+  content: "";
+  position: absolute;
+  inset: 0 -1rem;
+  background: repeating-linear-gradient(transparent 0 17px, #fff 17px 20px, transparent 20px 31px);
+  mask-image: linear-gradient(90deg, transparent, black, transparent);
+  animation: speed 0.9s ease-out forwards;
+}
+
+.leaving .figure {
+  animation: leave 9s 1s ease-in forwards;
+  transform-origin: bottom;
+}
+
+/* Dialogue box: a fixed height, so the picture never jumps */
+.talk {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.box {
+  height: clamp(9.5rem, 27dvh, 13rem);
+}
+
+.words {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 1rem;
+  text-align: center;
+  font-size: clamp(0.95rem, 2.5dvh, 1.2rem);
+  line-height: 1.5;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--ink);
+  animation: pop 0.3s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+.word {
+  animation: arrive 0.25s backwards;
+}
+
+.words h2 {
+  font-family: var(--font-title), sans-serif;
+  font-size: 1.5em;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  color: var(--red);
+}
+
+.words.highlight {
+  background: var(--gold);
+  border-width: 4px;
+  font-weight: 700;
+  animation: pop 0.3s, shine 1.6s 0.3s ease-in-out infinite alternate;
+}
+
+.words.unroll {
+  border-inline: 14px solid var(--red);
+  animation: unroll 1s ease-out both;
+}
+
+.sorry {
+  font-family: var(--font-hand), cursive;
+  font-size: clamp(2.75rem, min(16vw, 9dvh), 5rem);
+  line-height: 1.15;
+  color: var(--red);
+  animation: write 2s 0.6s ease-in-out both;
+}
+
+/* Controls */
+nav {
+  display: flex;
+  gap: 0.75rem;
+}
+
+button {
+  cursor: pointer;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  padding: 0.4rem 1.1rem;
+  background: var(--paper);
+  box-shadow: 4px 4px 0 var(--ink);
+  font-family: var(--font-title), sans-serif;
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
+}
+
+button:active {
+  translate: 4px 4px;
+  box-shadow: none;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+}
+
+.next {
+  margin-left: auto;
+  background: var(--orange);
+}
+
+/* Reply box */
+.reply {
+  margin: auto;
+  width: min(92vw, 26rem);
+  max-height: 92dvh;
+  padding: 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 0 0 4px var(--orange);
+}
+
+.reply::backdrop {
+  background: #17132ecc;
+}
+
+.reply form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.reply textarea {
+  width: 100%;
+  resize: none;
+  padding: 0.5rem 0.75rem;
+  background: white;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  font-size: 1rem;
+  user-select: text;
+}
+
+.reply [role="alert"] {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.reply [role="status"] {
+  margin-bottom: 0.75rem;
+}
+
+/* Buttons share each row equally */
+nav button,
+.buttons button {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.buttons {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.reply [role="alert"]:empty {
+  display: none;
+}
+
+/* Respect: five seals light up as they are read */
+.seals {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.seals button {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--ink);
+  transition: rotate 0.6s, background 0.6s;
+}
+
+.seals .lit {
+  rotate: 1turn;
+  background: var(--red);
+  color: var(--paper);
+}
+
+.seals [aria-current="true"] {
+  background: var(--orange);
+  scale: 1.15;
+}
+
+/* Sparks where she taps */
+.burst {
+  position: fixed;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.burst span {
+  position: absolute;
+  width: 6px;
+  height: 14px;
+  margin: -7px -3px;
+  border-radius: 99px;
+  background: var(--gold);
+  border: 1px solid var(--ink);
+  animation: spark 0.55s ease-out forwards;
+}
+
+/* Leaves and smoke */
+.leaves,
+.smoke {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.leaves {
+  z-index: -1;
+}
+
+.leaves span {
+  position: absolute;
+  top: -5vh;
+  width: 16px;
+  height: 10px;
+  border-radius: 0 100%;
+  background: var(--orange);
+  border: 1.5px solid var(--ink);
+  animation: fall linear infinite;
+}
+
+.smoke {
+  z-index: 3;
+}
+
+.smoke span {
+  position: absolute;
+  width: 65vmax;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, #fff 60%, #fff0);
+  animation: smoke 0.75s ease-out forwards;
+}
+
+.smoke span:nth-child(1) { left: 10%; top: 15%; }
+.smoke span:nth-child(2) { left: 55%; top: 8%; }
+.smoke span:nth-child(3) { left: 95%; top: 22%; }
+.smoke span:nth-child(4) { left: 20%; top: 50%; }
+.smoke span:nth-child(5) { left: 65%; top: 45%; }
+.smoke span:nth-child(6) { left: 92%; top: 62%; }
+.smoke span:nth-child(7) { left: 8%; top: 85%; }
+.smoke span:nth-child(8) { left: 45%; top: 80%; }
+.smoke span:nth-child(9) { left: 85%; top: 95%; }
+
+/* Wide or short-and-wide screens: character on the left, words on the right */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) {
+  .screen {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto minmax(0, 1fr);
+    column-gap: 2rem;
+    padding-inline: max(1.5rem, 50% - 33rem);
+  }
+
+  .progress {
+    grid-column: 1 / -1;
+  }
+
+  .stage {
+    grid-column: 1;
+    grid-row: 2 / -1;
+  }
+
+  h1 {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: end;
+  }
+
+  .talk {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  nav {
+    grid-column: 2;
+    grid-row: 4;
+  }
+
+  .box {
+    height: clamp(8.5rem, 34dvh, 15rem);
+  }
+}
+
+@keyframes arrive { from { opacity: 0; translate: 0 14px; } }
+@keyframes slam { from { opacity: 0; scale: 2; } }
+@keyframes enter { from { opacity: 0; scale: 0.6; translate: 0 30px; } }
+@keyframes breathe { 50% { scale: 1.015 0.985; } }
+@keyframes poof { from { scale: 0.3; } 40% { opacity: 1; } to { opacity: 0; scale: 1.5; } }
+@keyframes glow {
+  from { filter: drop-shadow(0 0 4px var(--gold)); }
+  to { filter: drop-shadow(0 0 24px var(--gold)) brightness(1.12); }
+}
+@keyframes dash { from { opacity: 0; translate: 80vw 0; } }
+@keyframes speed { 70% { opacity: 1; } to { opacity: 0; translate: -30% 0; } }
+@keyframes leave { to { translate: 3rem -1rem; scale: 0.7; } }
+@keyframes shine { to { box-shadow: 0 0 28px 8px var(--gold); } }
+@keyframes pop { from { scale: 0.9; } }
+@keyframes fill { from { width: 0; } }
+@keyframes spark { from { translate: 0 0; } to { translate: 0 0; transform: translateY(-48px); opacity: 0; } }
+@keyframes unroll { from { clip-path: inset(0 50%); } to { clip-path: inset(-10px); } }
+@keyframes write { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes fall { to { translate: -25vw 112vh; rotate: 3turn; } }
+@keyframes smoke { from { opacity: 1; scale: 0.8; } 30% { opacity: 1; } to { opacity: 0; scale: 1.5; } }
+@keyframes spin { to { rotate: 1turn; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *:not(.timer),
+  *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .leaves,
+  .smoke,
+  .figure i,
+  .burst,
+  .dash::before {
+    display: none;
+  }
 }
